@@ -189,6 +189,7 @@ class E9Config:
     manual_crop_max_area: float     # import-crops: crop yang menutupi ≥ proporsi luas foto ini = belum dipotong
     timing_warmup: int              # paper-e9: pemanasan per citra yang tidak dihitung
     timing_repeats: int             # paper-e9: pengulangan per citra; dilaporkan median
+    timing_long_sides: tuple[int, ...]  # paper-e9: sisi terpanjang citra untuk uji kecepatan pada resolusi sama
 
 
 @dataclass(frozen=True)
@@ -567,6 +568,8 @@ def parse_config(raw: Mapping[str, Any], root: Path = PROJECT_ROOT, source: Path
                                        lambda v: 0.0 < v <= 1.0, "di antara 0 dan 1"),
             timing_warmup=r.get(e9, "timing_warmup", "experiments.e9.", _int, lambda v: v >= 0, ">= 0"),
             timing_repeats=r.get(e9, "timing_repeats", "experiments.e9.", _int, lambda v: v >= 1, ">= 1"),
+            timing_long_sides=r.get(e9, "timing_long_sides", "experiments.e9.", _list(_int),
+                                    lambda v: len(v) > 0 and min(v) >= 64, "daftar sisi >= 64 px"),
         ),
     )
 

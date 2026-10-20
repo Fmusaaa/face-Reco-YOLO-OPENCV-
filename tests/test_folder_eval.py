@@ -204,7 +204,18 @@ def test_paper_e9_tables_and_figures(folder_setup):
     assert (times["citra"] == 24).all() and (times["p90_ms"] >= times["median_ms"]).all()
     subjects = pd.read_csv(out / "tabel6_per_subjek.csv")
     assert set(subjects["subjek"]) == {"S01", "S02", "S03", "S04"} and subjects["TP"].sum() == performance["TP"].sum()
-    for stem in ("gambar2_kurva_pr", "gambar3_histogram_iou", "gambar4_recall_subjek"):
+    speed = pd.read_csv(out / "tabel8_kecepatan_resolusi.csv")
+    assert set(speed["resolusi"]) == {"asli", *(f"{s} px" for s in cfg.experiments.e9.timing_long_sides)}
+    assert (speed["citra_per_detik"] > 0).all()
+    accuracy = pd.read_csv(out / "tabel7_akurasi_foto.csv").set_index("detektor")
+    assert (accuracy["foto"] == 24).all() and (accuracy["foto_benar"] <= accuracy["foto"]).all()
+    dataset = pd.read_csv(out / "tabel9_dataset.csv").set_index("subjek")
+    assert dataset.loc["total", "wajah"] == 24 and dataset.loc["S01", "foto_total"] == 6
+    by_size = pd.read_csv(out / "tabel10_recall_ukuran.csv")
+    assert by_size.groupby("detektor")["wajah"].sum().eq(24).all()   # setiap wajah masuk tepat satu kuartil
+    for stem in ("gambar2_kurva_pr", "gambar3_histogram_iou", "gambar4_recall_subjek", "gambar6_metrik",
+                 "gambar7_f1_subjek", "gambar8_kecepatan", "gambar9_sebaran_waktu", "gambar10_dataset",
+                 "gambar11_recall_ukuran"):
         assert (out / f"{stem}.png").exists() and (out / f"{stem}.pdf").exists()
     assert (out / "gambar5_contoh.png").exists()
 

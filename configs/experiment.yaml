@@ -146,6 +146,7 @@ experiments:
     manual_crop_max_area: 0.9        # import-crops: crop ≥ 90% luas foto = foto utuh yang belum dipotong → ditolak
     timing_warmup: 1                 # paper-e9: 1 pemanasan per citra (tidak dihitung)
     timing_repeats: 5                # paper-e9: 5 pengulangan per citra, dilaporkan median (ms)
+    timing_long_sides: [640, 1280, 1920]   # paper-e9: kecepatan pada resolusi yang disamakan (sisi terpanjang, px)
 
 recognition:                         # LBPH (Ahonen dkk., 2006) seperti repo referensi MariyaSha — PRD §5.4
   face_size: [200, 200]              # crop abu-abu diubah ke ukuran ini sebelum LBPH
