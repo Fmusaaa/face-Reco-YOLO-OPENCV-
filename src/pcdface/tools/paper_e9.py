@@ -247,7 +247,10 @@ def _example_panel(photo: e9_folder.FolderPhoto, records: dict[str, Record], tit
     scale = height / canvas.shape[0]
     canvas = cv2.resize(canvas, (int(canvas.shape[1] * scale), height), interpolation=cv2.INTER_AREA)
     header = np.full((34, canvas.shape[1], 3), 255, np.uint8)
-    cv2.putText(header, title, (6, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (30, 30, 30), 1, cv2.LINE_AA)
+    font_scale = 0.6
+    while font_scale > 0.3 and cv2.getTextSize(title, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 1)[0][0] > canvas.shape[1] - 12:
+        font_scale -= 0.05                                  # judul selalu muat di panel sempit (foto potret)
+    cv2.putText(header, title, (6, 23), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (30, 30, 30), 1, cv2.LINE_AA)
     return np.vstack([header, canvas])
 
 
