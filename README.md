@@ -1,5 +1,7 @@
 # Deteksi, Crop, dan Pengenalan Wajah: Haar Cascade vs MediaPipe BlazeFace vs YOLO
 
+> **Daftar semua perintah terminal (akurasi, demo, eval, crop):** [docs/PANDUAN_PERINTAH.md](docs/PANDUAN_PERINTAH.md)
+
 Proyek UTS Pengolahan Citra Digital (+ bahan jurnal). Membandingkan **OpenCV Haar Cascade**,
 **MediaPipe BlazeFace** (short-range, full-range), dan **YOLOv8-face lewat OpenCV DNN** berdasarkan
 jarak, jumlah wajah, pencahayaan, resolusi, kecepatan, pose kepala, ekspresi, penutup wajah, dan
