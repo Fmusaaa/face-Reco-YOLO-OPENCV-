@@ -152,12 +152,14 @@ def test_import_hand_crops_matches_by_content(folder_setup, tmp_path):
     cv2.imwrite(str(crops / "S01" / "duplikat.jpg"), first)                              # wajah yang sama dua kali
     noise = np.random.default_rng(1).integers(0, 255, (120, 90, 3), dtype=np.uint8)
     cv2.imwrite(str(crops / "S02" / "asing.png"), noise)                                 # bukan dari foto dataset
+    (crops / "S03" / "utuh.jpg").write_bytes((folder / "S03" / "002.jpg").read_bytes())  # lupa dipotong
 
     from pcdface.dataset.annotations import save_annotations
     save_annotations(store, {"S04/001.jpg": [(1, 2, 3, 4)], "S04/999.jpg": [(5, 6, 7, 8)]})   # sisa impor lama
     report = import_crops.import_crops(cfg, paths, folder, crops)
     assert report.unmatched == ["S02/asing.png"] and report.duplicates == ["S01/duplikat.jpg"]
     assert report.dropped == ["S04/999.jpg"]                  # kotak basi tidak tertinggal
+    assert report.uncropped == ["S03/utuh.jpg"]               # foto utuh ditolak, bukan jadi kotak "wajah"
     imported = load_annotations(store)
     assert set(imported) == set(truth) and report.accepted_photos == len(truth)
     for key, boxes in imported.items():
@@ -179,3 +181,41 @@ def test_default_crops_dir_accepts_hyphen(small_cfg, tmp_path):
     assert default_crops_dir(paths).name == "crop-manual"
     paths.manual_crops.mkdir()
     assert default_crops_dir(paths) == paths.manual_crops
+
+
+def test_paper_e9_tables_and_figures(folder_setup):
+    from pcdface.tools import paper_e9
+
+    cfg, paths, folder = folder_setup
+    eval_folder.evaluate_folder(cfg, paths, folder, ["haar", "yolo_n"], synthetic=True, save_crops=False, plots=False)
+    out = paper_e9.build_paper(cfg, paths, folder, synthetic=True, log=lambda m: None)
+    performance = pd.read_csv(out / "tabel3_kinerja.csv").set_index("detektor")
+    detection = pd.read_csv(paths.results / "e9" / "e9_deteksi.csv")
+    main = detection[detection["iou"] == cfg.evaluation.iou_primary].set_index("detektor")
+    for name in ("haar", "yolo_n"):                            # sama dengan tabel E9 (satu sumber angka)
+        assert performance.loc[name, "TP"] == main.loc[name, "TP"]
+        assert performance.loc[name, "f1"] == pytest.approx(main.loc[name, "f1"])
+        assert performance.loc[name, "ap"] == pytest.approx(main.loc[name, "ap"])
+    pairs = pd.read_csv(out / "tp_per_pasangan.csv")
+    assert (pairs["iou"] >= 0.5).all() and (pairs["d"] >= 0).all() and (pairs["s"] > 0).all()
+    agreement = pd.read_csv(out / "tabel4_kesesuaian.csv").set_index("detektor")
+    assert agreement.loc["haar", "pasangan_tp"] == performance.loc["haar", "TP"]
+    times = pd.read_csv(out / "tabel5_waktu.csv")
+    assert (times["citra"] == 24).all() and (times["p90_ms"] >= times["median_ms"]).all()
+    subjects = pd.read_csv(out / "tabel6_per_subjek.csv")
+    assert set(subjects["subjek"]) == {"S01", "S02", "S03", "S04"} and subjects["TP"].sum() == performance["TP"].sum()
+    for stem in ("gambar2_kurva_pr", "gambar3_histogram_iou", "gambar4_recall_subjek"):
+        assert (out / f"{stem}.png").exists() and (out / f"{stem}.pdf").exists()
+    assert (out / "gambar5_contoh.png").exists()
+
+
+def test_tp_geometry_definitions():
+    from pcdface.tools.paper_e9 import tp_pairs
+
+    record = Record(key="S01/a.jpg", group="S01", set="folder", gt=[(100, 100, 100, 100)],
+                    boxes=[(130, 140, 100, 100)], scores=None, elapsed_ms=1.0, width=640, height=480)
+    row = tp_pairs([record], "haar", 0.2).iloc[0]
+    assert row["d"] == pytest.approx(0.5)                     # √(30² + 40²) / 100
+    assert row["s"] == pytest.approx(1.0)
+    assert row["iou"] == pytest.approx(4200 / 15800)           # irisan 70×60, gabungan 2·10⁴ − 4200
+    assert tp_pairs([record], "haar", 0.5).empty               # IoU ≈ 0,27 < 0,5 → bukan TP
