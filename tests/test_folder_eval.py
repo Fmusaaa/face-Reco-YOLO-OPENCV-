@@ -230,3 +230,16 @@ def test_tp_geometry_definitions():
     assert row["s"] == pytest.approx(1.0)
     assert row["iou"] == pytest.approx(4200 / 15800)           # irisan 70×60, gabungan 2·10⁴ − 4200
     assert tp_pairs([record], "haar", 0.5).empty               # IoU ≈ 0,27 < 0,5 → bukan TP
+
+
+def test_candidate_keys_keep_near_identical_burst_photos():
+    """Foto beruntun yang hampir sama berdempetan di penyaringan: yang skornya dekat terbaik ikut diperiksa
+    (kasus nyata: crop S01/020 sempat terpasang ke foto 015 karena foto 020 di peringkat 4–5)."""
+    from pcdface.tools.import_crops import MAX_CANDIDATES, candidate_keys
+
+    exact = [(0.926, "S01/008"), (0.916, "S01/014"), (0.893, "S01/015"), (0.875, "S01/009"), (0.875, "S01/020")]
+    screen = [(0.934, "S01/008"), (0.923, "S01/015"), (0.923, "S01/014"), (0.922, "S01/020"), (0.874, "S01/019")]
+    keys = candidate_keys(exact, screen)
+    assert "S01/020" in keys and "S01/019" not in keys      # 0,874 < 0,934 − 0,05
+    many = [(0.99, f"S01/{i:03d}") for i in range(30)]
+    assert len(candidate_keys(many, many)) == MAX_CANDIDATES

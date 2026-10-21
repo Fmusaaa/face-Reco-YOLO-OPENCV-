@@ -140,8 +140,22 @@ def _rotated(crop: np.ndarray, rotation: int) -> np.ndarray:
 
 SCREEN_SIDE = 320                   # sisi terpanjang foto saat penyaringan cepat
 SCREEN_SCALES = np.geomspace(0.15, 4.0, 30)
-CANDIDATES = 3                      # foto teratas hasil penyaringan yang diperiksa teliti
+CANDIDATES = 3                      # foto teratas hasil penyaringan yang selalu diperiksa teliti
+NEAR_MARGIN = 0.05                  # foto beruntun yang hampir sama: skor saring ≥ terbaik − ini ikut diperiksa
+MAX_CANDIDATES = 10                 # batas atas pemeriksaan teliti per crop
 DUPLICATE_IOU = 0.5                 # dua crop di foto yang sama dengan IoU ≥ ini = wajah yang sama
+
+
+def candidate_keys(*rankings: list[tuple[float, str]]) -> list[str]:
+    """Foto yang diperiksa teliti: tiga teratas tiap peringkat, ditambah semua foto yang skornya dekat
+    skor terbaik (foto beruntun hampir sama berdempetan di penyaringan kasar), paling banyak MAX_CANDIDATES."""
+    chosen: list[str] = []
+    for ranking in rankings:
+        chosen += [key for _, key in ranking[:CANDIDATES]]
+    for ranking in rankings:
+        if ranking:
+            chosen += [key for score, key in ranking if score >= ranking[0][0] - NEAR_MARGIN]
+    return list(dict.fromkeys(chosen))[:max(MAX_CANDIDATES, CANDIDATES * len(rankings))]
 
 
 def list_crop_files(crops_dir: Path) -> list[Path]:
@@ -226,8 +240,7 @@ def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path
         # crop di subfolder kode peserta (S01/…) hanya dicari di foto peserta itu — mencegah pasangan lintas orang
         parts = path.relative_to(crops_dir).parts
         subject = parts[0] if len(parts) > 1 and SUBJECT_ID.match(parts[0]) and (folder / parts[0]).is_dir() else None
-        keys_to_check = dict.fromkeys([key for _, key in index.exact(crop, subject)[:CANDIDATES]] +
-                                      [key for _, key in index.screen(crop, subject)[:CANDIDATES]])
+        keys_to_check = candidate_keys(index.exact(crop, subject), index.screen(crop, subject))
         options = [(locate_crop(index.load(key), crop), key) for key in keys_to_check]
         candidates[name] = sorted(options, key=lambda item: -item[0].score)
         best, key = candidates[name][0]
