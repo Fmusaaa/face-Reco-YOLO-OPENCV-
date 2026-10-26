@@ -390,3 +390,36 @@ tidak diubah.
 - [ ] Tersisa untuk tim (ditandai komentar): nama penulis dalam kurung siku, email korespondensi, jumlah pasti
       foto yang diperiksa visual (kini "30–50"), verifikasi bibliografi, istilah asing miring di bagian yang
       tidak disentuh
+
+---
+
+## 11. Tambahan 27 Okt 2026 — klasifikasi LBPH (permintaan dosen)
+
+Draf tim belum memuat LBPH sama sekali, padahal program sudah menjalankannya (E9 bagian 3) dan dosen meminta
+label per mahasiswa "untuk uji coba klasifikasi". Angka di bawah dihitung ulang pada **188 foto yang sama**
+dengan bagian deteksi (tanpa S01/020) memakai `e9_folder.split_photos` + `e9_folder.recognize`: pembagian acak
+70% latih / 30% uji per subjek, *seed* 42, sama untuk ketiga sumber *crop*; LBPH `cv2.face` 200×200 piksel,
+radius 1, 8 tetangga, grid 8×8; *crop* detektor = deteksi ber-IoU tertinggi ≥ 0,5 terhadap kotak manual; foto
+uji tanpa *crop* = salah. `results/e9/e9_pengenalan.md` sedikit berbeda karena masih memuat 189 foto.
+
+| Sumber crop | Galeri (foto latih) | Foto uji | Tak terdeteksi | Benar | Akurasi rank-1 (Wilson 95%) |
+|---|---|---|---|---|---|
+| Manual | 132 | 56 | 0 | 50 | 0,893 [0,785; 0,950] |
+| Haar Cascade | 99 | 56 | 12 | 39 | 0,696 [0,567; 0,801] |
+| YOLOv8-face | 132 | 56 | 0 | 48 | 0,857 [0,743; 0,926] |
+
+- Foto uji per subjek: S01 16, S02 11, S03 15, S04 14 (latih 37/25/36/34).
+- Selisih akurasi (bootstrap berpasangan per subjek): manual − Haar 0,196 [0,065; 0,458] → berbeda;
+  manual − YOLO 0,036 [0,000; 0,125] → tidak dapat disimpulkan.
+- Haar pada 44 foto uji yang terdeteksi: 39 benar (0,886) — penurunannya terutama karena wajah tidak terdeteksi.
+- Per subjek (benar/uji): manual 15/16, 10/11, 12/15, 13/14; Haar 14/16, 3/11 (5 tak terdeteksi), 11/15, 11/14;
+  YOLO 15/16, 8/11, 12/15, 13/14.
+
+Rasio luas *s* di Tabel 4 memang boleh > 1: *s* = luas kotak detektor ÷ luas kotak manual, bukan proporsi.
+Haar: median 1,053, 64% pasangan TP punya *s* > 1 (rentang 0,63–1,64). YOLO: median 0,956, 32% *s* > 1
+(rentang 0,74–1,27).
+
+Diterapkan ke `... Wajah-2 - revisi Claude v2.docx` (track changes, 13 komentar): RQ dan kontribusi keempat,
+alur 3.1, Subbab 3.6 baru (Lingkungan menjadi 3.7), Subbab 4.6 + Tabel 7, paragraf pembahasan 5.1,
+keterbatasan butir 9, kesimpulan butir keempat, abstrak ID/EN, kata kunci, ketersediaan data, rujukan [18]
+(Ahonen dkk., 2006). Gambar 1 dan judul belum memuat LBPH — usulan ada di komentar.
