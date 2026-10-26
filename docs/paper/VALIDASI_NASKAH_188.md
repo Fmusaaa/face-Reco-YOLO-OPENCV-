@@ -249,6 +249,11 @@ YOLO juga pada ketepatan letak kotak, bukan hanya menemukan wajah.
      persetujuan, ubah `consent_publication` menjadi `ya`, dan ganti pernyataan menjadi "Seluruh subjek adalah
      penulis naskah ini dan memberikan persetujuan tertulis untuk publikasi wajah." Kalimat "wajah disamarkan"
      tidak boleh dipertahankan bila gambar tidak disamarkan.
+- **Keputusan tim (26 Okt 2026):** Gambar 6 **tidak** diburamkan karena naskah hanya untuk tugas mata kuliah dan
+  belum tentu dipublikasikan. Kalimat "wajah disamarkan" di 3.2 dan di bagian Pernyataan diganti menjadi: subjek
+  adalah para penulis, foto ditampilkan atas persetujuan mereka untuk tugas mata kuliah, dan wajah akan disamarkan
+  bila naskah kelak dipublikasikan. `data/subjects.csv` tidak diubah (`consent_publication` tetap `tidak`), jadi
+  sebelum publikasi apa pun Gambar 6 tetap harus diganti dengan versi terburam.
 
 ---
 
@@ -365,15 +370,23 @@ YOLO juga pada ketepatan letak kotak, bukan hanya menemukan wajah.
 
 ## 10. Daftar periksa akhir
 
-- [ ] Tabel 3: TP YOLO 188; bersihkan sel; catatan metode interval
-- [ ] Tabel 4: ganti seluruh angka (§2)
-- [ ] Tabel 5: desimal koma
-- [ ] Tabel 6: tambahkan judul
-- [ ] Gambar 2: ganti keterangan (atau tambahkan kurva PR `results/paper_188/gambar2_kurva_pr.png`)
-- [ ] Gambar 3, 4, 5: keterangan tanpa kurung siku; Gambar 4 diberi keterangan
-- [ ] Gambar 6: buramkan wajah atau perbarui izin publikasi + pernyataan etika
-- [ ] Semua angka di §3 diperbaiki (cari: 0,894; 0,889; 0,723; 0,703; 0,868; 0,778; 142; 187; 193; 198; 17,5)
-- [ ] Metode 3.2, 3.3, 3.5, 3.6, Tabel 2 sesuai §4 dan §9
-- [ ] Klaim pose di Abstrak, 4, 4.4, 5.1, 6 diubah jadi indikatif; RQ3 → antarsubjek
-- [ ] Uji McNemar + bootstrap berpasangan menggantikan klaim "IK tidak tumpang tindih"
-- [ ] Placeholder, ejaan, istilah miring, rujukan [15], ucapan terima kasih
+Semua butir di bawah sudah diterapkan sebagai *track changes* (penulis "Claude", 10 komentar) di salinan
+`Draft Paper Haar Cascade vs YOLOv8-Face untuk Deteksi Wajah-2 - revisi Claude.docx` (26 Okt 2026). Naskah asli
+tidak diubah.
+
+- [x] Tabel 3: TP YOLO 188; bersihkan sel; catatan metode interval
+- [x] Tabel 4: ganti seluruh angka (§2)
+- [x] Tabel 5: desimal koma
+- [x] Tabel 6: tambahkan judul
+- [x] Gambar 2: ganti keterangan menjadi diagram batang (kurva PR ditawarkan lewat komentar)
+- [x] Gambar 3, 4, 5: keterangan tanpa kurung siku; Gambar 4 diberi keterangan (paragraf gambarnya tidak lagi
+      bergaya Heading 3)
+- [x] Gambar 6: tidak diburamkan (keputusan tim, §7); pernyataan etika di 3.2 dan Pernyataan disesuaikan
+- [x] Semua angka di §3 diperbaiki (cari: 0,894; 0,889; 0,723; 0,703; 0,868; 0,778; 142; 187; 193; 198; 17,5)
+- [x] Metode 3.2, 3.3, 3.5, 3.6, Tabel 2 sesuai §4 dan §9 (Tabel 2 mendapat baris baru "Run kurva PR dan AP")
+- [x] Klaim pose di Abstrak, 4, 4.4, 4.5, 5.1, 6 diubah jadi indikatif; RQ3 → antarsubjek
+- [x] Uji McNemar + bootstrap berpasangan menggantikan klaim "IK tidak tumpang tindih"; IoU 0,75 ditambahkan di 4.2
+- [x] Ejaan, rujukan [15], ucapan terima kasih, heading 5.3, butir 5.4 dipisah + tiga butir baru
+- [ ] Tersisa untuk tim (ditandai komentar): nama penulis dalam kurung siku, email korespondensi, jumlah pasti
+      foto yang diperiksa visual (kini "30–50"), verifikasi bibliografi, istilah asing miring di bagian yang
+      tidak disentuh
