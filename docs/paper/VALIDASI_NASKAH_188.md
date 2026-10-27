@@ -423,3 +423,27 @@ Diterapkan ke `... Wajah-2 - revisi Claude v2.docx` (track changes, 13 komentar)
 alur 3.1, Subbab 3.6 baru (Lingkungan menjadi 3.7), Subbab 4.6 + Tabel 7, paragraf pembahasan 5.1,
 keterbatasan butir 9, kesimpulan butir keempat, abstrak ID/EN, kata kunci, ketersediaan data, rujukan [18]
 (Ahonen dkk., 2006). Gambar 1 dan judul belum memuat LBPH — usulan ada di komentar.
+
+---
+
+## 12. Tindak lanjut review kedua (27 Okt 2026) — naskah v3
+
+Semua angka di bawah dihitung ulang oleh `docs/paper/analisis_tambahan_188.py` (188 foto; CSV ke
+`results/paper_188/`). Diterapkan sebagai *track changes* di `... Wajah-2 - revisi Claude v3.docx`
+(dasar = v2 dengan semua perubahan diterima, jadi v3 hanya menampilkan perubahan baru; 12 komentar).
+
+| Butir review | Penilaian | Hasil analisis | Perubahan di naskah |
+|---|---|---|---|
+| 1. Klaim pose tanpa data | Valid | Kategori arah hadap dari 5 landmark YOLOv8-face (asimetri hidung *a*, posisi vertikal hidung *b*; ambang dicek visual pada lembar kontak). Recall Haar: frontal 0,880 (83), serong 0,854 (48), **samping 0,366** (41), mendongak 0,875 (16); YOLO 1,000 semua. Frontal vs samping Fisher p = 7,6×10⁻⁹; samping 0,37–0,42 pada ambang alternatif; wajah samping ada di keempat subjek. **Mendongak tidak menurunkan recall Haar**, jadi klaim "dari bawah" di draf lama keliru. S02 frontal pun hanya 0,600, jadi kegagalan S02 bukan karena pose. | Metode 3.5 (paragraf landmark), Tabel 7 baru, 4.4, 4.5, 5.1, abstrak, kesimpulan, RQ3, keterbatasan |
+| 2. Bootstrap 4 subjek | Valid (35 multiset unik) | — | IK F1 dihapus dari Tabel 3; bootstrap diganti konsistensi per subjek (FN YOLO = 0 di semua subjek, FN Haar 6–20) dan McNemar; LBPH memakai McNemar |
+| 3. AP Haar | Valid | `levelWeights` (rencana PRD §12.2 butir 3) → AP 0,593, titik operasi di atas kurva. Skor jumlah tetangga (`detectMultiScale2`, minNeighbors 1) → **AP 0,790**, kurva melewati titik operasi (P 0,799 pada R 0,761). Sapuan minNeighbors 0–10: F1 maks 0,807 (mn 8). | AP 0,593 tetap dilaporkan sebagai AP utama (aturan PRD), 0,790 ditulis sebagai analisis tambahan; AP dihapus dari abstrak dan kesimpulan |
+| 4. Kecepatan tidak setara | Valid | Akurasi per sisi terpanjang: Haar F1 640 = **0,853** (FP 7), 1280 = 0,811, 1920 = 0,790, asli = 0,779; YOLO 0,995 di semua ukuran. Interpolasi `INTER_AREA` (kecil) / `INTER_LINEAR` (besar); 1920 px = pembesaran dari 1440. | 3.4, 4.3, 5.3, abstrak, kesimpulan |
+| 5. Klaim real-time luas | Valid | Mode berurutan (`cv2.setNumThreads(0)`, backend GCD): Haar asli 67,7 ms, 640 px 17,5 ms (57 citra/s); YOLO 61,4 ms (**16 citra/s**). | "CPU Apple M4 (10 thread)" di abstrak/hasil; "perangkat terbatas" diganti; keterbatasan |
+| 6–7. LBPH oracle + galeri | Valid | Galeri manual + kotak terbesar: Haar 0,679 (McNemar vs manual p = 0,004), YOLO 0,857 (p = 0,63). Oracle: Haar 0,696 (p = 0,007), YOLO 0,857 (p = 0,50). Kesimpulan tidak berubah. | 3.6, 4.6, Tabel 8 (dua baris baru), 5.1 |
+| 8. Konvensi kotak | Sebagian valid | IoU 0,3/0,4 = sama dengan 0,5; kriteria titik pusat F1 Haar 0,801. Tiga dari empat kotak Haar IoU < 0,5 berukuran 65–87 px di dalam wajah (bukan wajah utuh) — dugaan reviewer "sebenarnya menemukan wajah" tidak terbukti. Batas IoU kotak persegi √r/(2−√r): median 0,804, < 0,75 pada 19% wajah → IoU 0,75 memang tidak adil bagi Haar. | 4.2, kontribusi kedua |
+| 9. Kontradiksi 5.1 | Valid | Kotak Haar lebar 1,17× tetapi tinggi 0,91× manual; tepi bawah di atas dagu pada 90% pasangan TP | 5.1 |
+| 10. Jarak / scope | Valid | Proksi jarak = tinggi kotak manual ÷ tinggi citra (median 0,54; 0,21–0,85). Recall Haar: < 0,45 → 0,455; 0,45–0,60 → 0,79–0,89; ≥ 0,60 → 0,690. Rentang sempit, jarak optimal belum bisa ditentukan. | Tabel 7, 4.4, keterbatasan; komentar: konfirmasi LBPH dan jarak ke dosen |
+| 11. Inkonsistensi data | Valid | EXIF: 7 foto iPhone 15, 4 foto iPad (A16); 177 foto 1440×960 tanpa metadata | 3.2, Pernyataan kontribusi; komentar minta perangkat 177 foto; keterbatasan satu anotator |
+| 12. Novelty / ceiling | Valid | — | Kontribusi kedua (batas IoU kotak persegi), keterbatasan ceiling effect |
+
+Butir *minor* (font, nomor persamaan, nama, typo, desimal, judul 4.4, italic/bold) dikerjakan tim sendiri.
