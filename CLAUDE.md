@@ -39,6 +39,7 @@ python -m pcdface run all           # seluruh eksperimen (E1–E8)
 python -m pcdface import-crops --input data/DATASET-MUSANG-PCD      # crop tangan data/crop_manual/S01/001.jpg → kotak manual E9
 python -m pcdface annotate --folder data/DATASET-MUSANG-PCD          # alternatif: gambar kotak manual di alat anotasi
 python -m pcdface eval-folder --input data/DATASET-MUSANG-PCD --detectors haar   # E9, satu model per run
+python -m pcdface eval-seg --input data/DATASET-MUSANG-PCD   # E10: segmentasi kulit (pra-pencarian vs pasca-filter)
 python -m pcdface run all --synthetic   # uji jalur eksperimen dengan citra sintetis + FakeDetector
 python -m pcdface report            # bangun ulang tabel dan grafik
 ```
@@ -51,15 +52,17 @@ src/pcdface/
   preprocessing.py         enhancement pada kanal Y (none | clahe)
   synthetic.py             dataset sintetis untuk --synthetic dan tes
   dataset/                 metadata.csv, versi resolusi 640×360
-  detection/               base (DetectionResult), haar, mediapipe_detector, yolo (OpenCV DNN), ycbcr, fake, registry
+  detection/               base (DetectionResult), haar, mediapipe_detector, yolo (OpenCV DNN), ycbcr, fake, registry,
+                           skin_seg (E10: mask kulit, varian pra-pencarian A dan pasca-filter B)
   recognition/             lbph (LBPH cv2.face, galeri, izin, simpan/muat templat)
   evaluation/              matching, operating_point, average_precision, multiface, distance_analysis, stats
   pose.py                  nama pose (depan, kiri30, menunduk30, …) → sumbu + sudut
   experiments/             e1..e8 + runner (e6 pose/ekspresi/oklusi, e7 blur gerak simulasi, e8 pengenalan LBPH),
-                           e9_folder (foto lepas: deteksi vs crop manual, crop manual vs otomatis, LBPH 70/30)
+                           e9_folder (foto lepas: deteksi vs crop manual, crop manual vs otomatis, LBPH 70/30),
+                           e10_skin_segmentation (segmentasi kulit sebagai praproses Haar/YOLO)
   reporting/               tables (CSV+MD), plots (19 grafik §10), report (RINGKASAN.md, contoh gambar terburam)
   tools/                   download_models, export_yolo, capture, annotate (+ --folder), crop, crop_faces, enroll,
-                           validate, demo_realtime, forget, eval_folder, import_crops
+                           validate, demo_realtime, forget, eval_folder, import_crops, eval_segmentation
 ```
 
 ## Konvensi

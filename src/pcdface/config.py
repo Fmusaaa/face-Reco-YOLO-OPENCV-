@@ -241,6 +241,21 @@ class DemoConfig:
 
 
 @dataclass(frozen=True)
+class SkinSegConfig:
+    """E10 — segmentasi warna kulit sebagai praproses deteksi (PRD §12.2 butir 21–26)."""
+
+    cb_range: tuple[int, int]       # Chai & Ngan (1999)
+    cr_range: tuple[int, int]
+    kernel: int                     # sisi elips opening dan closing (masing-masing 1 iterasi)
+    min_blob_ratio: float           # blob kulit lebih kecil dari proporsi luas foto ini dibuang
+    roi_margin: float               # varian A: perlebaran kotak blob per sisi (proporsi lebar/tinggi blob)
+    skin_fraction: float            # varian B: ambang proporsi piksel kulit di dalam kotak deteksi
+    skin_fraction_sensitivity: tuple[float, ...]  # eksplorasi, bukan hasil utama
+    exclude: tuple[str, ...]        # foto yang dikeluarkan (sama dengan naskah 188 foto)
+    examples: int                   # jumlah contoh mask terburam yang disimpan
+
+
+@dataclass(frozen=True)
 class Config:
     seed: int
     paths: ProjectPaths
@@ -254,6 +269,7 @@ class Config:
     synthetic: SyntheticConfig
     recognition: RecognitionConfig
     demo: DemoConfig
+    skin_segmentation: SkinSegConfig
     raw: dict[str, Any]
     source: Path | None = None
 
@@ -625,6 +641,22 @@ def parse_config(raw: Mapping[str, Any], root: Path = PROJECT_ROOT, source: Path
         threaded=r.get(dm, "threaded", "demo.", _bool),
     )
 
+    sk = r.section(raw, "skin_segmentation", "")
+    where = "skin_segmentation."
+    chroma = (_pair_int, lambda v: 0 <= v[0] < v[1] <= 255, "0 ≤ min < max ≤ 255")
+    skin_segmentation = SkinSegConfig(
+        cb_range=r.get(sk, "cb_range", where, *chroma),
+        cr_range=r.get(sk, "cr_range", where, *chroma),
+        kernel=r.get(sk, "kernel", where, _int, lambda v: v >= 1 and v % 2 == 1, "ganjil >= 1"),
+        min_blob_ratio=r.get(sk, "min_blob_ratio", where, _float, _is_prob, "0–1"),
+        roi_margin=r.get(sk, "roi_margin", where, _float, lambda v: 0 <= v <= 1, "0–1"),
+        skin_fraction=r.get(sk, "skin_fraction", where, _float, _is_prob, "0–1"),
+        skin_fraction_sensitivity=r.get(sk, "skin_fraction_sensitivity", where, _list(_float),
+                                        lambda v: len(v) > 0 and all(map(_is_prob, v)), "daftar 0–1"),
+        exclude=r.get(sk, "exclude", where, _list(_str)),
+        examples=r.get(sk, "examples", where, _int, lambda v: v >= 0, ">= 0"),
+    )
+
     if r.errors:
         where = f" ({source})" if source else ""
         raise ConfigError(f"config tidak valid{where}:\n  - " + "\n  - ".join(r.errors))
@@ -643,6 +675,7 @@ def parse_config(raw: Mapping[str, Any], root: Path = PROJECT_ROOT, source: Path
         synthetic=synthetic,
         recognition=recognition,
         demo=demo,
+        skin_segmentation=skin_segmentation,
         raw=copy.deepcopy(dict(raw)),
         source=source,
     )

@@ -77,6 +77,8 @@ COMMANDS: list[tuple[str, str, Callable[[argparse.ArgumentParser], None], Handle
      *_tool("eval_folder")),
     ("paper-e9", "Bahan paper deteksi: tabel 3–6, kurva PR, histogram IoU, recall per subjek, contoh terburam",
      *_tool("paper_e9")),
+    ("eval-seg", "E10: segmentasi warna kulit sebagai praproses Haar dan YOLO (pra-pencarian vs pasca-filter)",
+     *_tool("eval_segmentation")),
     ("report", "Bangun ulang grafik dan RINGKASAN.md dari hasil tersimpan", *_tool("pcdface.reporting.report")),
     ("demo", "Demo deteksi realtime dari webcam", *_tool("demo_realtime")),
     ("selftest", "Uji metrik dan jalur sintetis tanpa webcam/model", _selftest_args, _selftest),

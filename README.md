@@ -115,6 +115,35 @@ crop otomatis vs crop manual (IoU, geser, rasio ukuran), akurasi LBPH dengan cro
 (pembagian 70/30 per peserta), grafik 16–19, dan `banding_crop/` (crop manual | Haar | YOLO berdampingan —
 berisi wajah, internal saja).
 
+### Segmentasi warna kulit sebagai praproses (E10)
+
+Menguji apakah segmentasi warna kulit menekan false positive Haar (dan YOLO) pada 188 foto E9 yang sama:
+
+```bash
+python -m pcdface eval-seg --input data/DATASET-MUSANG-PCD              # ±5 menit, hasil ke results/segmentation/
+python -m pcdface eval-seg --input data/DATASET-MUSANG-PCD --no-timing  # tanpa uji waktu
+```
+
+Mask kulit: BGR → YCrCb, kulit = 133 ≤ Cr ≤ 173 dan 77 ≤ Cb ≤ 127 (Chai & Ngan, 1999), lalu opening dan closing
+dengan elips 5×5, lalu blob < 0,2% luas foto dibuang. Parameter di bagian `skin_segmentation` config dan
+ditetapkan sebelum melihat hasil (PRD §12.2 butir 21–26).
+
+| Varian | Definisi |
+|---|---|
+| `haar`, `yolo_n` | pembanding tanpa segmentasi (sama dengan paper) |
+| `haar_segA` | pra-pencarian: Haar hanya dijalankan di kotak tiap blob kulit (+15% tiap sisi, yang bertumpuk digabung) |
+| `haar_segB` | pasca-filter: Haar di seluruh foto, lalu kotak dengan proporsi piksel kulit < 0,4 dibuang |
+| `yolo_n_segB` | YOLOv8n-face + pasca-filter yang sama |
+
+Hasil: `RINGKASAN_E10.md`, `e10_ringkasan` (TP/FP/FN, P/R Wilson, F1, AP, rata-rata IoU, waktu), `e10_mcnemar`
+(per wajah dan per foto ber-FP), `e10_per_subjek`, `e10_wajah_hilang`, `e10_lokasi_fp`, `e10_kulit_wajah`,
+`e10_mask_kulit`, `e10_sensitivitas_ambang` (ambang 0,2–0,5, **eksplorasi**), grafik, `contoh_mask/` dan
+`contoh_wajah_hilang/` (wajah diburamkan, tetap internal). Penjelasan konsep, kode, dan cara membaca hasil:
+[`docs/penjelasan_segmentasi.md`](docs/penjelasan_segmentasi.md).
+
+Rujukan ambang: D. Chai and K. N. Ngan, "Face segmentation using skin-color map in videophone applications,"
+*IEEE Trans. Circuits Syst. Video Technol.*, vol. 9, no. 4, pp. 551–564, 1999, doi: 10.1109/76.767122.
+
 Keluaran per eksperimen di `results/<eN>/`: tabel `.csv` + `.md` (interval Wilson / bootstrap),
 grafik `.png` 300 dpi + `.pdf`, `config_snapshot.yaml` (config + versi perangkat lunak), `deteksi.jsonl`.
 
