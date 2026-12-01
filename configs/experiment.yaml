@@ -143,6 +143,10 @@ experiments:
     detectors: [haar, yolo_n]        # OpenCV klasik vs YOLO; --detectors menimpa (mis. satu per satu)
     train_fraction: 0.7              # 70% foto tiap peserta → galeri LBPH, 30% → foto uji (seed di atas)
     manual_crop_min_score: 0.9       # import-crops: kemiripan template minimum (TM_CCOEFF_NORMED); 0,8 → 0,9 (13 Okt, PRD §12.2 butir 20)
+    manual_crop_max_area: 0.9        # import-crops: crop ≥ 90% luas foto = foto utuh yang belum dipotong → ditolak
+    timing_warmup: 1                 # paper-e9: 1 pemanasan per citra (tidak dihitung)
+    timing_repeats: 5                # paper-e9: 5 pengulangan per citra, dilaporkan median (ms)
+    timing_long_sides: [640, 1280, 1920]   # paper-e9: kecepatan pada resolusi yang disamakan (sisi terpanjang, px)
 
 recognition:                         # LBPH (Ahonen dkk., 2006) seperti repo referensi MariyaSha — PRD §5.4
   face_size: [200, 200]              # crop abu-abu diubah ke ukuran ini sebelum LBPH
@@ -151,6 +155,17 @@ recognition:                         # LBPH (Ahonen dkk., 2006) seperti repo ref
   neighbors: 8
   grid_x: 8
   grid_y: 8
+
+skin_segmentation:                   # E10 — segmentasi kulit sebagai praproses (PRD §12.2 butir 21–26)
+  cb_range: [77, 127]                # Chai & Ngan (1999); ditetapkan sebelum melihat hasil
+  cr_range: [133, 173]
+  kernel: 5                          # elips 5×5, opening lalu closing, masing-masing 1 iterasi
+  min_blob_ratio: 0.002              # blob < 0,2% luas foto dibuang (sama dengan detektor ycbcr)
+  roi_margin: 0.15                   # varian A: kotak blob diperlebar 15% tiap sisi sebelum Haar dijalankan
+  skin_fraction: 0.4                 # varian B: deteksi dengan proporsi piksel kulit < ambang ini dibuang
+  skin_fraction_sensitivity: [0.2, 0.3, 0.4, 0.5]   # eksplorasi saja — dipilih pada data yang sama
+  exclude: ["S01/020"]               # sama dengan naskah 188 foto (tanpa crop manual valid)
+  examples: 6                        # contoh mask terburam yang disimpan
 
 demo:                                # demo webcam saja (python -m pcdface demo) — eksperimen E1–E9 tidak terpengaruh
   yolo_input_size: 416               # 640 → ±15 FPS deteksi di CPU M4; 416 → ±30 FPS; 320 → ±45 FPS (wajah jauh lebih sulit)

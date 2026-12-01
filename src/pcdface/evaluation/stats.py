@@ -61,6 +61,20 @@ def wilson(successes: int, trials: int, level: float = 0.95) -> Estimate:
     return Estimate(p, low, high)
 
 
+def mcnemar_exact(b: int, c: int) -> float:
+    """p dua sisi uji McNemar eksak (binomial) dari pasangan diskordan.
+
+    b = kasus berhasil di A tetapi gagal di B, c = kebalikannya. Pasangan yang sama-sama berhasil atau
+    sama-sama gagal tidak memengaruhi uji. Di bawah H0, b ~ Binomial(b + c, 0,5)."""
+    if b < 0 or c < 0:
+        raise ValueError("b dan c tidak boleh negatif")
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2 ** n
+    return min(1.0, 2 * tail)
+
+
 def _resample_indices(n_groups: int, n_resamples: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     return rng.integers(0, n_groups, size=(n_resamples, n_groups))

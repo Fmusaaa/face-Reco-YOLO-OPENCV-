@@ -140,8 +140,22 @@ def _rotated(crop: np.ndarray, rotation: int) -> np.ndarray:
 
 SCREEN_SIDE = 320                   # sisi terpanjang foto saat penyaringan cepat
 SCREEN_SCALES = np.geomspace(0.15, 4.0, 30)
-CANDIDATES = 3                      # foto teratas hasil penyaringan yang diperiksa teliti
+CANDIDATES = 3                      # foto teratas hasil penyaringan yang selalu diperiksa teliti
+NEAR_MARGIN = 0.05                  # foto beruntun yang hampir sama: skor saring ≥ terbaik − ini ikut diperiksa
+MAX_CANDIDATES = 10                 # batas atas pemeriksaan teliti per crop
 DUPLICATE_IOU = 0.5                 # dua crop di foto yang sama dengan IoU ≥ ini = wajah yang sama
+
+
+def candidate_keys(*rankings: list[tuple[float, str]]) -> list[str]:
+    """Foto yang diperiksa teliti: tiga teratas tiap peringkat, ditambah semua foto yang skornya dekat
+    skor terbaik (foto beruntun hampir sama berdempetan di penyaringan kasar), paling banyak MAX_CANDIDATES."""
+    chosen: list[str] = []
+    for ranking in rankings:
+        chosen += [key for _, key in ranking[:CANDIDATES]]
+    for ranking in rankings:
+        if ranking:
+            chosen += [key for score, key in ranking if score >= ranking[0][0] - NEAR_MARGIN]
+    return list(dict.fromkeys(chosen))[:max(MAX_CANDIDATES, CANDIDATES * len(rankings))]
 
 
 def list_crop_files(crops_dir: Path) -> list[Path]:
@@ -182,6 +196,11 @@ class PhotoIndex:
                   for key, (work, factor) in self.work.items() if subject is None or key.startswith(f"{subject}/")]
         return sorted(scored, reverse=True)
 
+    def area_ratio(self, key: str, box: Box) -> float:
+        """Luas kotak ÷ luas foto asli."""
+        work, factor = self.work[key]
+        return box[2] * box[3] / ((work.shape[1] / factor) * (work.shape[0] / factor))
+
     def load(self, key: str) -> np.ndarray:
         return cv2.imread(str(self.folder / key))
 
@@ -194,6 +213,7 @@ class ImportReport:
     duplicates: list[str]
     store: Path
     dropped: list[str]          # foto yang punya kotak di berkas lama tetapi tidak dari impor ini
+    uncropped: list[str]        # berkas crop yang ternyata foto utuh (belum dipotong)
 
 
 def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path,
@@ -220,8 +240,7 @@ def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path
         # crop di subfolder kode peserta (S01/…) hanya dicari di foto peserta itu — mencegah pasangan lintas orang
         parts = path.relative_to(crops_dir).parts
         subject = parts[0] if len(parts) > 1 and SUBJECT_ID.match(parts[0]) and (folder / parts[0]).is_dir() else None
-        keys_to_check = dict.fromkeys([key for _, key in index.exact(crop, subject)[:CANDIDATES]] +
-                                      [key for _, key in index.screen(crop, subject)[:CANDIDATES]])
+        keys_to_check = candidate_keys(index.exact(crop, subject), index.screen(crop, subject))
         options = [(locate_crop(index.load(key), crop), key) for key in keys_to_check]
         candidates[name] = sorted(options, key=lambda item: -item[0].score)
         best, key = candidates[name][0]
@@ -230,8 +249,14 @@ def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path
     # Pemasangan rakus: pasangan crop–foto berskor tertinggi lebih dulu; satu wajah di satu foto hanya
     # boleh diambil satu crop. Crop yang foto terbaiknya sudah terpakai (foto beruntun yang hampir sama)
     # pindah ke kandidat berikutnya selama skornya masih ≥ ambang.
+    # Crop yang menutupi hampir seluruh foto bukan crop wajah (berkas foto utuh yang lupa dipotong):
+    # ditolak, kalau tidak kotak "wajah"-nya = seluruh gambar dan semua detektor dianggap meleset.
+    max_area = cfg.experiments.e9.manual_crop_max_area
+    uncropped = sorted(name for name, options in candidates.items()
+                       if options[0][0].score >= min_score and index.area_ratio(options[0][1], options[0][0].box) >= max_area)
     pairs = sorted(((located.score, name, located, key) for name, options in candidates.items()
-                    for located, key in options if located.score >= min_score), key=lambda item: -item[0])
+                    for located, key in options if located.score >= min_score and name not in uncropped),
+                   key=lambda item: -item[0])
     assigned: dict[str, tuple[Located, str]] = {}
     taken: dict[str, list[Box]] = defaultdict(list)
     for score, name, located, key in pairs:
@@ -246,7 +271,10 @@ def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path
         row: dict[str, object] = {"crop": name, "foto": key, "x": x, "y": y, "w": w, "h": h,
                                   "skor": round(located.score, 4), "skala": round(located.scale, 3),
                                   "rotasi": located.rotation, "status": "diterima"}
-        if name not in assigned:
+        if name in uncropped:
+            row["status"] = (f"ditolak: belum dipotong (kotak = {index.area_ratio(key, located.box):.0%} luas foto, "
+                             f"batas {max_area:.0%})")
+        elif name not in assigned:
             if located.score >= min_score:
                 row["status"] = f"duplikat (wajah di {key} sudah diambil crop lain)"
                 duplicates.append(name)
@@ -270,7 +298,7 @@ def import_crops(cfg: Config, paths: ProjectPaths, folder: Path, crops_dir: Path
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
-    return ImportReport(rows, len(found), sorted(unmatched), sorted(duplicates), store, dropped)
+    return ImportReport(rows, len(found), sorted(unmatched), sorted(duplicates), store, dropped, uncropped)
 
 
 def default_crops_dir(paths: ProjectPaths) -> Path:
@@ -302,10 +330,12 @@ def run(args: argparse.Namespace, cfg: Config, paths: ProjectPaths | None = None
     accepted = sum(1 for row in report.rows if row.get("status") == "diterima")
     total = len(list_folder_images(folder))
     print(f"\n{len(report.rows)} crop tangan: {accepted} diterima, {len(report.duplicates)} duplikat, "
-          f"{len(report.unmatched)} tanpa foto asal")
+          f"{len(report.unmatched)} tanpa foto asal, {len(report.uncropped)} belum dipotong")
     print(f"{report.accepted_photos}/{total} foto punya kotak manual → {report.store} (ditulis ulang)")
     if report.dropped:
         print(f"  {len(report.dropped)} kotak lama dihapus (bukan dari crop tangan saat ini): {', '.join(report.dropped)}")
+    for name in report.uncropped:
+        print(f"  BELUM DIPOTONG: {name} — berkas ini foto utuh; potong wajahnya lalu simpan ulang")
     for name in report.unmatched:
         print(f"  TANPA FOTO ASAL: {name} — foto aslinya belum ada di {folder}, atau crop sudah diedit")
     if total > report.accepted_photos:
